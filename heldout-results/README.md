@@ -1,6 +1,6 @@
 # Held-out join results
 
-These two files supply the data for Table 4, admissions on previously unseen templates.
+These two files supply the data for Table 2, admissions on previously unseen templates.
 
 `decisions.csv` contains 1,604 canonical STATS-CEB cases and 330 Lahman cases for each of two snapshots (2,264 rows). The same 330 Lahman case IDs repeat for 2024 and 2025. Identify a row by dataset, snapshot and case ID. On STATS-CEB, `fold` identifies the held-out join template and `full=1` identifies a full query. On Lahman, `snapshot` is the final included season. Empty fields mean inapplicable. The area-plus-equality method was reported only on STATS-CEB.
 
