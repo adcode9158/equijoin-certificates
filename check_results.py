@@ -42,6 +42,40 @@ def catalog_results():
         print(f"  {method}: {ratio:.2f} / {below[0]} / {below[1]}")
 
 
+def figure_results():
+    """Figure 6(b) and 6(c), and the case-by-case comparison of names and degrees with degrees alone."""
+    evidence = {r["case_id"]: r for r in records("evidence/all-cases.csv")}
+    joins = records("figures/data/catalog-bounds.csv")
+    assert {r["case_id"] for r in joins} == evidence.keys() and len(joins) == 1605
+    for r in joins:
+        source = evidence[r["case_id"]]
+        assert ((r["observed"], r["packing_witness"], r["packing_bound"], r["full"])
+                == (source["actual"], source["original_lower"], source["original_upper"],
+                    str(int(bool(source["full_lines"])))))
+        r.update({key: int(value) for key, value in r.items() if key != "case_id"})
+    catalogs = ("names_only", "degrees_only", "packing_bound")
+    ratio = lambda rows, catalog: median(r[catalog] / r["observed"] for r in rows)
+    full = [r for r in joins if r["full"]]
+    assert [round(ratio(full, c), 2) for c in catalogs] == [77.13, 63.45, 39.95]
+    by_inputs = {n: [r for r in joins if r["inputs"] == n] for n in (2, 3, 4, 5)}
+    assert [len(rows) for rows in by_inputs.values()] == [438, 756, 350, 61]
+    assert [round(ratio(by_inputs[2], c), 2) for c in catalogs] == [1.28, 1.28, 1.28]
+    assert [f"{ratio(by_inputs[5], c):.3g}" for c in catalogs] == ["232", "71.4", "45.6"]
+    smaller = sum(r["packing_bound"] < r["degrees_only"] for r in joins)
+    larger = sum(r["packing_bound"] > r["degrees_only"] for r in joins)
+    assert (smaller, larger) == (988, 200)
+    gap = {}
+    for step in range(1201):
+        budget = 10 ** (3 + step / 150)
+        open_queries = [r for r in full if r["observed"] <= budget < r["packing_bound"]]
+        assert all(r["packing_witness"] > budget for r in open_queries)
+        gap[budget] = len(open_queries)
+    peak = max(gap, key=gap.get)
+    assert gap[peak] == 45 and 1.9e7 < peak < 2.1e7
+    print(f"Figure 6: median ratios by inputs, {smaller} smaller and {larger} larger than degrees only, "
+          f"largest gap {gap[peak]} queries near {peak:.2g} rows.")
+
+
 def template_results():
     decisions = records("heldout-results/decisions.csv")
     sizes = records("heldout-results/serialized-bytes.csv")
@@ -99,5 +133,6 @@ def stream_results():
 
 if __name__ == "__main__":
     catalog_results()
+    figure_results()
     template_results()
     stream_results()
